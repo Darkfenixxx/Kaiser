@@ -1,14 +1,14 @@
 from django.db import models
 
 class Detection(models.Model):
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
     zone = models.CharField(max_length=100, default='Zona Principal')
     person_id = models.IntegerField(default=0)
     detected_classes = models.JSONField(default=list)
     missing_classes = models.JSONField(default=list)
     risk_score = models.FloatField(default=0.0)
     snapshot_path = models.CharField(max_length=500, blank=True, null=True)
-    is_alert = models.BooleanField(default=False)
+    is_alert = models.BooleanField(default=False, db_index=True)
     alert_level = models.CharField(
         max_length=20,
         choices=[
@@ -28,7 +28,7 @@ class Detection(models.Model):
 
 class Alert(models.Model):
     detection = models.ForeignKey(Detection, on_delete=models.CASCADE, related_name='alerts')
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
     message = models.TextField()
     level = models.CharField(
         max_length=20,
