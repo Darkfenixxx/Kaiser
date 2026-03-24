@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-primary:     #05050F;
+  --bg-secondary:   #08081A;
+  --bg-card:        #0C0C22;
+  --bg-card-hover:  #10102E;
+  --border:         #1A1A3E;
+  --border-bright:  #2A2A5E;
+  --cyan:           #00FFFF;
+  --cyan-dim:       #00FFFF30;
+  --purple:         #BF00FF;
+  --purple-dim:     #BF00FF30;
+  --orange:         #FF8000;
+  --orange-dim:     #FF800030;
+  --green:          #00FF9F;
+  --green-dim:      #00FF9F30;
+  --text-primary:   #E2E8F0;
+  --text-secondary: #6B7280;
+  --text-muted:     #374151;
+  --font-mono:      'Share Tech Mono', monospace;
+  --font-main:      'Rajdhani', sans-serif;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 14px;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+/* Utilidades */
+.mono { font-family: var(--font-mono); }
+.text-cyan { color: var(--cyan); }
+.text-purple { color: var(--purple); }
+.text-orange { color: var(--orange); }
+.text-green { color: var(--green); }
+.text-muted { color: var(--text-secondary); }
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.badge-critical {
+  background: var(--orange-dim);
+  color: var(--orange);
+  border: 1px solid var(--orange);
+}
+.badge-medium {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border: 1px solid var(--purple);
+}
+.badge-low {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+}
+.badge-ok {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid var(--green);
+}
+
+/* Layout principal */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page-content {
+  flex: 1;
+  padding: 24px;
+  background: var(--bg-primary);
+}
