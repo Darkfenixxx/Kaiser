@@ -4,12 +4,12 @@ import './Navbar.css'
 export default function Navbar() {
   return (
     <nav className="navbar">
-      <div className="navbar-brand">
-        <div className="logo-placeholder">
+      <NavLink to="/dashboard" className="navbar-brand" aria-label="Kaiser Home">
+        <div className="logo-placeholder" aria-hidden="true">
           <span className="logo-icon">K</span>
         </div>
         <span className="brand-name">KAISER</span>
-      </div>
+      </NavLink>
 
       <div className="navbar-links">
         <NavLink to="/dashboard" className={({isActive}) => isActive ? 'nav-link active' : 'nav-link'}>
@@ -26,8 +26,8 @@ export default function Navbar() {
         </NavLink>
       </div>
 
-      <div className="navbar-right">
-        <div className="status-dot"></div>
+      <div className="navbar-right" role="status" aria-live="polite">
+        <div className="status-dot" title="System Online"></div>
         <span className="status-text mono">SENTINEL NODE 042</span>
       </div>
     </nav>

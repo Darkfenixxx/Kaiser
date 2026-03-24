@@ -1,0 +1,3 @@
+## 2024-03-23 - Screen Reader Redundancy in Brand Marks and Status Indicator Context
+**Learning:** Combining a visual logo mark containing text with a text brand name can lead screen readers to redundantly announce "K KAISER" when they should just announce the site name. Additionally, a colored status dot (like green for online) lacks context for users who are color-blind or rely on screen readers.
+**Action:** Applied `aria-hidden="true"` to visual logo marks to prevent redundant screen reader announcements. Made the logo an interactive element to act as a "home" link, following user expectations. Used `title` for visual tooltips on color-coded status indicators, and added `role="status" aria-live="polite"` to the container for screen reader context.
