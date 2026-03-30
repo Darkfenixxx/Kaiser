@@ -1,9 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 import Navbar from './components/Navbar'
-import Dashboard from './pages/Dashboard'
-import Alerts from './pages/Alerts'
-import Reports from './pages/Reports'
-import Zones from './pages/Zones'
+
+// Code splitting pages
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Alerts = lazy(() => import('./pages/Alerts'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Zones = lazy(() => import('./pages/Zones'))
 
 function App() {
   return (
@@ -11,13 +14,15 @@ function App() {
       <div className="app-layout">
         <Navbar />
         <main className="page-content">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/alerts" element={<Alerts />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/zones" element={<Zones />} />
-          </Routes>
+          <Suspense fallback={<div style={{color:'var(--cyan)', fontFamily:'var(--font-mono)', padding: '2rem'}}>LOADING...</div>}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/alerts" element={<Alerts />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/zones" element={<Zones />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </BrowserRouter>
