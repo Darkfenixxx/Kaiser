@@ -1,7 +1,7 @@
 from django.db import models
 
 class Detection(models.Model):
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
     zone = models.CharField(max_length=100, default='Zona Principal')
     person_id = models.IntegerField(default=0)
     detected_classes = models.JSONField(default=list)
@@ -28,7 +28,7 @@ class Detection(models.Model):
 
 class Alert(models.Model):
     detection = models.ForeignKey(Detection, on_delete=models.CASCADE, related_name='alerts')
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
     message = models.TextField()
     level = models.CharField(
         max_length=20,
