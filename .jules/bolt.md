@@ -1,0 +1,3 @@
+## 2025-04-08 - Optimized Django Query with Range Lookups
+**Learning:** Using `timestamp__date=today` in Django ORM translates to SQL that applies a `DATE()` cast on every row (e.g., `WHERE DATE(timestamp) = ...`). This bypasses database indexes on `timestamp` and leads to full table scans. Combining multiple counts using `aggregate()` and `filter=Q(...)` also drastically reduces the number of DB roundtrips.
+**Action:** When filtering by date on DateTime fields, use range lookups (`__gte=start_of_day, __lt=start_of_next_day`) instead of `__date` to allow database index usage. Combine distinct counts into a single query using `aggregate(Count(filter=Q(...)))`.
