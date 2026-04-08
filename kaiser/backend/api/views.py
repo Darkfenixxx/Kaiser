@@ -44,22 +44,44 @@ def get_alerts(request):
     return Response(data)
 
 
+from django.db.models import Count, Q
+import datetime
+
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    now = timezone.now()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end = today_start + datetime.timedelta(days=1)
+
+    # Optimization: Use aggregate with Q filters to combine multiple queries into one.
+    # Also replaces `timestamp__date=today` which triggers a slow DB DATE() cast on every row
+    # and bypasses indexes. Instead uses standard >= and < range lookups which use index.
+    # Expected impact: Reduced query count (4 -> 2) and avoids full table scan.
+
+    det_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    total_detections = det_stats['total'] or 0
+    compliant = det_stats['compliant'] or 0
+
+    alt_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_alerts = alt_stats['total'] or 0
+    critical_alerts = alt_stats['critical'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({
@@ -67,5 +89,5 @@ def get_stats(request):
         'total_alerts': total_alerts,
         'critical_alerts': critical_alerts,
         'compliance_score': compliance,
-        'date': today.isoformat(),
+        'date': now.date().isoformat(),
     })
