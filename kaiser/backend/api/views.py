@@ -4,6 +4,7 @@ from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
 from datetime import timedelta
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,20 +47,34 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    today = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = today + timedelta(days=1)
+
+    # Bolt ⚡: Optimized to use single aggregated queries and range lookups instead of
+    # multiple .count() queries with __date. Reduces N+1 queries and allows DB indexes usage.
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=today,
+        timestamp__lt=tomorrow
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today,
+        timestamp__lt=tomorrow
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_detections = detection_stats['total'] or 0
+    total_alerts = alert_stats['total'] or 0
+    critical_alerts = alert_stats['critical'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
+        compliant = detection_stats['compliant'] or 0
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({
@@ -67,5 +82,5 @@ def get_stats(request):
         'total_alerts': total_alerts,
         'critical_alerts': critical_alerts,
         'compliance_score': compliance,
-        'date': today.isoformat(),
+        'date': today.date().isoformat(),
     })
