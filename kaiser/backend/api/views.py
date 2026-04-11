@@ -2,6 +2,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
+from django.db.models import Count, Q
 from django.utils import timezone
 from datetime import timedelta
 
@@ -46,26 +47,41 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # ⚡ Bolt: Use timezone-aware datetimes for index-friendly range queries instead of __date
+    now = timezone.now()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow_start = today_start + timedelta(days=1)
+
+    # ⚡ Bolt: Batch count queries using aggregate to reduce database roundtrips
+    # Reduces queries from up to 4 down to exactly 2
+    det_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+    total_detections = det_stats['total'] or 0
+    compliant_detections = det_stats['compliant'] or 0
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+    total_alerts = alert_stats['total'] or 0
+    critical_alerts = alert_stats['critical'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
-        compliance = round((compliant / total_detections) * 100, 1)
+        compliance = round((compliant_detections / total_detections) * 100, 1)
 
     return Response({
         'total_detections': total_detections,
         'total_alerts': total_alerts,
         'critical_alerts': critical_alerts,
         'compliance_score': compliance,
-        'date': today.isoformat(),
+        'date': now.date().isoformat(),
     })
