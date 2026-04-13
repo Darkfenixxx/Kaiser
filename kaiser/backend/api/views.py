@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, datetime, time as dt_time
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,20 +47,36 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Optimize: Use time ranges instead of __date to enable DB index usage,
+    # and combine multiple counts into fewer queries using aggregate()
+    now = timezone.now()
+    today = now.date()
+    today_start = timezone.make_aware(datetime.combine(today, dt_time.min))
+    tomorrow_start = today_start + timedelta(days=1)
+
+    det_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_detections = det_stats['total']
+    total_alerts = alert_stats['total']
+    critical_alerts = alert_stats['critical']
+    compliant = det_stats['compliant']
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({
