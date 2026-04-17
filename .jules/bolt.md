@@ -1,0 +1,3 @@
+## 2026-04-17 - Django Query Optimization with __date
+**Learning:** Using `__date` lookup in Django ORM translates to a `DATE()` cast function in SQLite (and other DBs), which forces a full table scan and prevents the use of B-tree indexes on datetime columns. Also, chaining multiple `.count()` queries results in separate database hits.
+**Action:** Replace `__date` with a bounded range query (`__gte` and `__lt`) using a local aware datetime to utilize indexes correctly. Combine multiple `.count()` queries on the same model into a single database hit using `.aggregate()` with conditional counting (`Count(..., filter=Q(...))`).
