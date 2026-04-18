@@ -1,0 +1,3 @@
+## 2025-02-18 - Optimize Django Date Queries
+**Learning:** Using `timestamp__date=today` in Django ORM forces the database to evaluate a date extraction function on every row, leading to full table scans and bypassing indexes. Also, making multiple `.count()` queries when the filters are mutually exclusive but on the same base dataset causes unnecessary DB round-trips.
+**Action:** Always prefer timezone-aware range queries (`timestamp__gte` and `timestamp__lt`) to ensure proper database index utilization. Combine multiple counts into a single query using `.aggregate(Count('id', filter=Q(...)))`.
