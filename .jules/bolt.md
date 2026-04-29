@@ -1,0 +1,3 @@
+## 2026-04-29 - [Django `__date` Lookup Bottlenecks]
+**Learning:** Using `timestamp__date=today` for counting items bypasses B-Tree indexes on datetime fields in standard relational databases, forcing sequential table scans as the DB attempts a cast-and-match row by row. Furthermore, chaining multiple counts individually scales queries linearly instead of combining them into one hit.
+**Action:** Always replace `__date` with explicit range boundaries (`__gte` and `__lt`) mapped to the start and end of the timezone-aware day, and always collapse repetitive queries into one using `.aggregate(Count('id', filter=Q(...)))`.
