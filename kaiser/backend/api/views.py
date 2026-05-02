@@ -2,8 +2,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
+from django.db.models import Count, Q
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,21 +47,37 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Use timezone-aware range instead of __date to allow DB index usage
+    today = timezone.localtime(timezone.now()).date()
+    today_start = timezone.make_aware(datetime.combine(today, time.min))
+    tomorrow_start = today_start + timedelta(days=1)
+
+    # Batch counts into single aggregate queries
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total_detections=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    total_detections = detection_stats['total_detections'] or 0
+    compliant_count = detection_stats['compliant'] or 0
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=tomorrow_start
+    ).aggregate(
+        total_alerts=Count('id'),
+        critical_alerts=Count('id', filter=Q(level='critical'))
+    )
+
+    total_alerts = alert_stats['total_alerts'] or 0
+    critical_alerts = alert_stats['critical_alerts'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
-        compliance = round((compliant / total_detections) * 100, 1)
+        compliance = round((compliant_count / total_detections) * 100, 1)
 
     return Response({
         'total_detections': total_detections,
