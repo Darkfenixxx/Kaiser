@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, datetime, time
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,20 +47,38 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Performance Optimization: Construct timezone-aware datetime ranges
+    # to allow database index utilization on the timestamp field instead of using __date
+    now = timezone.now()
+    today = timezone.localtime(now).date()
+    start_of_day = timezone.make_aware(datetime.combine(today, time.min))
+    end_of_day = start_of_day + timedelta(days=1)
+
+    # Performance Optimization: Combine multiple .count() queries into a single
+    # .aggregate() query to reduce database hits from 4 to 2
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_detections = detection_stats['total']
+    total_alerts = alert_stats['total']
+    critical_alerts = alert_stats['critical']
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
+        compliant = detection_stats['compliant']
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({
