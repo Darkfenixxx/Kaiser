@@ -1,0 +1,3 @@
+## 2026-05-05 - Optimizing Django Queries with conditional aggregations and range lookups
+**Learning:** In Django ORM, combining multiple conditional counts (e.g., `filter(is_alert=False).count()`) into a single `.aggregate(total=Count('id'), compliant=Count('id', filter=Q(is_alert=False)))` reduces DB roundtrips. Additionally, replacing `__date` lookups with `__gte` and `__lt` range lookups on `timestamp` avoids full table scans caused by database casting, allowing the database to use indexes effectively.
+**Action:** When calculating statistics requiring multiple counts from the same table, always use conditional aggregation (`Count(..., filter=Q(...))`) to minimize database queries, and prefer `__gte`/`__lt` ranges over `__date` when filtering by date.
