@@ -1,0 +1,3 @@
+## 2026-05-07 - Django Query Optimization via Indexed Timestamps and Aggregation
+**Learning:** Using `timestamp__date=today` filters in Django ORM forces sequential table scans as it extracts date from datetime on each row, preventing index utilization. Additionally, running consecutive `.count()` queries incurs significant network overhead per query. Combining multiple conditional `.count()` calls using `.aggregate(Count('id', filter=Q(...)))` significantly reduces DB latency.
+**Action:** Always prefer `__gte` and `__lt` range boundaries on `datetime` fields to permit index usage, and combine related aggregations into a single query via `.aggregate()` to avoid unnecessary database round-trips.
