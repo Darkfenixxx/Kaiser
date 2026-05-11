@@ -1,0 +1,3 @@
+## 2026-05-11 - Django aggregate() and range lookups for datetime queries
+**Learning:** Using `__date` lookups in Django queries on DateTimeFields bypasses database indexes because it wraps the column in a `DATE()` SQL function, leading to slow full-table scans. Additionally, executing multiple individual `.count()` queries adds unnecessary database round-trips.
+**Action:** Always prefer datetime range lookups (`__gte` and `__lt`) using timezone-aware start and end boundaries for efficient index utilization. Use `aggregate(Count('id', filter=Q(...)))` to combine multiple counts into a single database query.
