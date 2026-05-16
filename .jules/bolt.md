@@ -1,0 +1,3 @@
+## 2026-05-16 - Django __date filter bottleneck
+**Learning:** Using `__date` lookup in Django `filter()` disables database indexes and can be a significant bottleneck for analytics endpoints (e.g. `get_stats`). Also, multiple separate `.count()` queries can cause performance issues by hitting the DB unnecessarily.
+**Action:** Replace `__date` lookups with explicit `__gte` and `__lt` range queries to utilize database indexes. Combine multiple counting queries into a single query using `.aggregate(Count('id'), compliant=Count('id', filter=Q(is_alert=False)))`. Ensure boundary constraints are correct and respect timezone awareness.
