@@ -1,0 +1,3 @@
+## 2026-05-17 - Optimize Django Date Filtering Queries
+**Learning:** In Django ORM, utilizing `timestamp__date=today` filters avoids index usage and scans the full table since it dynamically applies a date function. The database has a large amount of events daily so performance here is vital.
+**Action:** Replace `timestamp__date` queries with timezone-aware explicit datetime boundary ranges (`timestamp__gte=start_of_day, timestamp__lt=end_of_day`). Furthermore, to calculate aggregate quantities instead of performing individual `.count()` commands against each query type, group them together using `.aggregate(total=Count('id'), compliant=Count('id', filter=Q(is_alert=False)))` so it performs a single optimized hit to the database.
