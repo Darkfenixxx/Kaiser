@@ -1,0 +1,3 @@
+## 2024-05-21 - Optimization of Django Date Count Queries
+**Learning:** In Django, using `.filter(timestamp__date=today).count()` translates to inefficient database queries (especially in SQLite/PostgreSQL without specific indexes on the extracted date) and when multiple counts are needed, it results in separate database hits. Using multiple `.count()` queries with `__date` is an antipattern for performance.
+**Action:** Use `.filter(timestamp__gte=start, timestamp__lt=end).aggregate(total=Count('id'), other=Count('id', filter=Q(...)))` to perform all counts in a single query and allow the database to use standard datetime indexes.
