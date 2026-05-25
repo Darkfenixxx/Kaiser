@@ -1,0 +1,3 @@
+## 2026-05-25 - Avoid __date and consolidate counts in Django
+**Learning:** Using `__date` lookup in Django queries (e.g., `timestamp__date=today`) casts the database field to a date during the query, preventing the use of standard database indexes on DateTime fields and causing full table scans. Furthermore, evaluating multiple separate `.count()` queries incurs significant unnecessary database round-trips.
+**Action:** Always construct timezone-aware `datetime` boundary ranges (`__gte` for start of day, `__lte` for end of day) to preserve index utilization. Additionally, consolidate multiple conditional counts into a single query using `.aggregate(Count('id', filter=Q(...)))`.
