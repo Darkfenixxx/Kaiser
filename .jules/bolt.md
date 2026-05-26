@@ -1,0 +1,3 @@
+## 2024-06-25 - Avoid `__date` queries and use `aggregate` for multiple counts
+**Learning:** In Django, using `timestamp__date=today` prevents the database from using indexes on `timestamp`, causing a full table scan and reducing performance. Furthermore, making multiple `.count()` queries sequentially against the same table is less efficient than performing a single query.
+**Action:** Always prefer `__gte` and `__lt` with timezone-aware datetimes for bounding queries on date fields. Also, use `aggregate` with `Count('id', filter=Q(...))` to combine multiple counting operations into a single query trip.
