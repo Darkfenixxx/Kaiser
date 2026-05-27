@@ -1,0 +1,3 @@
+## 2026-05-27 - Aggregating multiple Django counts and utilizing date ranges for index usage
+**Learning:** In Django, using `.count()` multiple times on the same queryset base results in multiple distinct `SELECT COUNT(*)` queries sent to the database. Additionally, using `__date=today` lookups in Django ORM cast the database `timestamp` column to a date, which bypasses potential indexes.
+**Action:** Always combine multiple counts into a single database trip using `.aggregate(Count('id'), Count('id', filter=Q(...)))`. Additionally, prefer datetime range lookups (`__gte` and `__lt`) over `__date` to allow proper index utilization while fetching date specific boundaries.
