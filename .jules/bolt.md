@@ -1,0 +1,3 @@
+## 2026-05-30 - Optimize Django Query Lookups and Aggregations
+**Learning:** In Django, using `__date` lookups in `filter()` prevents the database from utilizing indexes on DateTime fields because it applies a database-level function to extract the date before comparing. Additionally, executing multiple separate `count()` queries on the same table causes unnecessary database round-trips which severely impacts performance.
+**Action:** Always prefer using datetime range lookups (`__gte` and `__lt`) instead of `__date` to allow index utilization. Also, aggregate multiple related count queries into a single query using `aggregate(Count('id', filter=Q(...)))` to reduce database overhead.
