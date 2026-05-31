@@ -1,0 +1,3 @@
+## 2024-05-31 - Optimizing Django Queries with Range Lookups and Aggregate
+**Learning:** Using `__date` in Django ORM filters prevents the database from utilizing indexes on datetime columns, resulting in full table scans. Furthermore, executing multiple `.count()` queries results in multiple round-trips to the database.
+**Action:** Replace `__date` lookups with explicit `__gte` and `__lt` range boundaries to enable index utilization. Combine multiple counts into a single query using `.aggregate(Count(..., filter=Q(...)))` to reduce database round-trips. Always ensure both start and end boundaries are applied to preserve original query scope.
