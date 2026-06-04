@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, datetime, time
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,26 +47,37 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Optimize by using explicit datetime ranges (utilizes index instead of table scan)
+    # and consolidating multiple queries via aggregation.
+    today = timezone.localtime(timezone.now()).date()
+    today_start = timezone.make_aware(datetime.combine(today, time.min))
+    today_end = today_start + timedelta(days=1)
 
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    total_detections = detection_stats['total']
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
-        compliance = round((compliant / total_detections) * 100, 1)
+        compliance = round((detection_stats['compliant'] / total_detections) * 100, 1)
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
 
     return Response({
         'total_detections': total_detections,
-        'total_alerts': total_alerts,
-        'critical_alerts': critical_alerts,
+        'total_alerts': alert_stats['total'],
+        'critical_alerts': alert_stats['critical'],
         'compliance_score': compliance,
         'date': today.isoformat(),
     })
