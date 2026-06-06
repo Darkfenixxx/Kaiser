@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,26 +47,40 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Optimize query performance by grouping count operations
+    # and using datetime range filters instead of the __date lookup for better indexing
+    today_local = timezone.localtime(timezone.now()).date()
+    start_of_day = timezone.make_aware(datetime.combine(today_local, time.min))
+    end_of_day = start_of_day + timedelta(days=1)
+
+    det_agg = Detection.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    alt_agg = Alert.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_detections = det_agg['total'] or 0
+    total_alerts = alt_agg['total'] or 0
+    critical_alerts = alt_agg['critical'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
-        compliance = round((compliant / total_detections) * 100, 1)
+        compliance = round(((det_agg['compliant'] or 0) / total_detections) * 100, 1)
 
     return Response({
         'total_detections': total_detections,
         'total_alerts': total_alerts,
         'critical_alerts': critical_alerts,
         'compliance_score': compliance,
-        'date': today.isoformat(),
+        'date': today_local.isoformat(),
     })
