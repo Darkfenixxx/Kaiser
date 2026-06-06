@@ -1,0 +1,3 @@
+## 2025-06-06 - Optimizing Multiple Count Queries on Django Datetime Fields
+**Learning:** Performing multiple independent `.count()` queries with `__date` lookups forces multiple index scans (or full table scans depending on index specifics) and significantly increases query overhead. The `__date` lookup can prevent optimal database indexing on some backends compared to standard range checks.
+**Action:** Always combine multiple counting queries on the same base queryset using `.aggregate(Count('id', filter=Q(...)))`. Additionally, instead of using `__date=today`, define timezone-aware `start_of_day` and `end_of_day` bounds and use `__gte` and `__lt` range filters to preserve index utilization.
