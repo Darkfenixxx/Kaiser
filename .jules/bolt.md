@@ -1,0 +1,3 @@
+## 2026-06-10 - Optimizing multiple count queries using aggregate
+**Learning:** In Django, when multiple count queries are needed for the same model with different conditions (like counting total items vs filtered items), running separate `.count()` calls generates multiple database queries (N+1 style inefficiency). Additionally, using `__date` lookup casts the database timestamp column to a date, which nullifies index usage, resulting in slower table scans.
+**Action:** Use timezone-aware datetime range lookups (`__gte` and `__lt`) instead of `__date` to preserve index utilization. Combine multiple counts into a single query using `.aggregate(Count('id'), Count('id', filter=Q(...)))`.
