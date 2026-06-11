@@ -1,0 +1,4 @@
+venv2/
+test_stats_query.py
+__pycache__/
+*.sqlite3
