@@ -1,0 +1,3 @@
+## 2026-06-12 - [Django Query Optimization: Range bounds vs __date and Aggregate Counts]
+**Learning:** Django's `__date` lookup applies a function on the DB side that prevents the DB from utilizing indexes, causing a full table scan. Additionally, multiple `count()` calls with different filters cause multiple database hits.
+**Action:** Always prefer timezone-aware range queries (`timestamp__gte`, `timestamp__lt`) bounded to the start and end of the day over `timestamp__date=...` for better index usage. Combine multiple `count()` queries on the same table into a single `aggregate(Count('id', filter=Q(...)))` call to minimize DB trips.
