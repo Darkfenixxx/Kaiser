@@ -1,0 +1,3 @@
+## 2025-06-13 - [Backend] Optimizing Multiple Counts on Django Models
+**Learning:** In the Django backend, `api.views.get_stats` was executing four separate `COUNT()` database queries to get today's stats for `Detection` and `Alert` models, and using `timestamp__date=today` which cannot utilize database indexes efficiently.
+**Action:** Replace `__date` lookups with a datetime range (`__gte` and `__lt`) using `start_of_day` and `end_of_day` on the `timestamp` field. Combine multiple related count lookups into a single query for each model using `.aggregate(total=Count('id'), some_subset=Count('id', filter=Q(...)))`, reducing total queries from 4 down to 2.
