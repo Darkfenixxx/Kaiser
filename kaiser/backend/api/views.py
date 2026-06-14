@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Detection, Alert
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from django.db.models import Count, Q
 
 @api_view(['GET'])
 def get_recent_detections(request):
@@ -46,20 +47,35 @@ def get_alerts(request):
 
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Optimize query structure:
+    # 1. Use datetime range lookups over __date to allow database index utilization
+    # 2. Consolidate multiple counts into single aggregate queries (reduces queries from 4 down to 2)
+    today = timezone.localtime(timezone.now()).date()
+    today_start = timezone.make_aware(datetime.combine(today, time.min))
+    today_end = today_start + timedelta(days=1)
+
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+    total_detections = detection_stats['total']
+    compliant = detection_stats['compliant']
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=today_start,
+        timestamp__lt=today_end
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+    total_alerts = alert_stats['total']
+    critical_alerts = alert_stats['critical']
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({

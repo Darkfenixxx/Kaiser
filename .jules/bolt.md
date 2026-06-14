@@ -1,0 +1,3 @@
+## 2026-06-14 - Optimize multiple count() queries and date lookups in Django
+**Learning:** Performing multiple `.count()` queries sequentially on the same base queryset in Django executes separate SQL queries. Furthermore, using `timestamp__date=today` prevents the database from using indexes on the `timestamp` field because it casts the datetime field to a date inside the WHERE clause before comparison.
+**Action:** Combine multiple related counts into a single query using `.aggregate(total=Count('id'), compliant=Count('id', filter=Q(...)))`. Additionally, to allow index usage, replace `__date` lookups with `__gte` and `__lt` range lookups using `datetime.combine(today, time.min)` and `today + timedelta(days=1)`.
