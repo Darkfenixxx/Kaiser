@@ -1,0 +1,3 @@
+## 2024-06-17 - Optimizing Django Count Queries
+**Learning:** Multiple separate count queries on the same table cause significant database overhead. Additionally, using `__date` lookups in Django bypasses database indexes, whereas using precise exact time range boundary lookups (`__gte` and `__lt`) allows the database to properly utilize indexes.
+**Action:** When calculating multiple aggregate statistics for the same Django model, always combine them into a single query using `.aggregate(Count('id', filter=Q(...)))`. Always replace `__date` filters with `__gte` and `__lt` bounding range lookups on indexed timestamp fields for optimal performance.
