@@ -1,0 +1,3 @@
+## 2026-06-20 - Batching counts and optimizing timezone queries in Django
+**Learning:** Using `__date` in Django ORM filters casts the column into a date inside the database, destroying its ability to use existing indexes. Moreover, performing multiple separate `.count()` queries hits the database multiple times unnecessarily.
+**Action:** Always batch related count queries into a single `.aggregate()` call using `Count` and `Q` objects to reduce database roundtrips. When filtering by date, build timezone-aware start and end datetime bounds and use `__gte` and `__lt` lookups to properly utilize indexes.
