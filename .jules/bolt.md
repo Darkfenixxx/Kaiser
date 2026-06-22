@@ -1,0 +1,3 @@
+## 2024-05-18 - Optimize aggregate queries and datetime filters in Django
+**Learning:** Using `__date` lookups on `DateTimeField` prevents database indexes from being used. Additionally, separate `.count()` calls result in an N query problem (multiple separate count queries) on a single endpoint.
+**Action:** Combined multiple related `.count()` queries into a single query using `.aggregate(Count(..., filter=Q(...)))`. Replaced `__date` lookups with `__gte` and `__lt` range lookups on `DateTimeField` to preserve index utilization, and properly constructed local datetime bounds using `timezone.make_aware()`.
