@@ -1,0 +1,3 @@
+## 2024-06-25 - Avoid __date and Multiple Counts in Django
+**Learning:** Django's `__date` lookup casts the database timestamp column to a date, circumventing indexes and causing full table scans. Furthermore, executing multiple `.count()` queries on the same table with different filters leads to unnecessary database round trips.
+**Action:** Use timezone-aware range lookups (`__gte` and `__lt`) to allow index utilization, and combine multiple counts into a single query using `aggregate(Count(..., filter=Q(...)))`. Also, remember to use `timezone.localtime(timezone.now()).date()` to avoid UTC vs local timezone mismatches.
