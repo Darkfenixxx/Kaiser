@@ -44,22 +44,41 @@ def get_alerts(request):
     return Response(data)
 
 
+from django.db.models import Count, Q
+from datetime import datetime
+
 @api_view(['GET'])
 def get_stats(request):
-    today = timezone.now().date()
-    total_detections = Detection.objects.filter(timestamp__date=today).count()
-    total_alerts = Alert.objects.filter(timestamp__date=today).count()
-    critical_alerts = Alert.objects.filter(
-        timestamp__date=today,
-        level='critical'
-    ).count()
+    # Optimize query by using local timezone and index-friendly range filters instead of __date
+    today = timezone.localtime(timezone.now()).date()
+    start_of_day = timezone.make_aware(datetime.combine(today, datetime.min.time()))
+    end_of_day = start_of_day + timedelta(days=1)
+
+    # Combine queries into a single database hit per model
+    detection_stats = Detection.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        compliant=Count('id', filter=Q(is_alert=False))
+    )
+
+    total_detections = detection_stats['total'] or 0
+    compliant = detection_stats['compliant'] or 0
+
+    alert_stats = Alert.objects.filter(
+        timestamp__gte=start_of_day,
+        timestamp__lt=end_of_day
+    ).aggregate(
+        total=Count('id'),
+        critical=Count('id', filter=Q(level='critical'))
+    )
+
+    total_alerts = alert_stats['total'] or 0
+    critical_alerts = alert_stats['critical'] or 0
 
     compliance = 0
     if total_detections > 0:
-        compliant = Detection.objects.filter(
-            timestamp__date=today,
-            is_alert=False
-        ).count()
         compliance = round((compliant / total_detections) * 100, 1)
 
     return Response({
