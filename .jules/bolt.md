@@ -1,0 +1,3 @@
+## 2026-06-30 - Django Query Optimization with Datetime Ranges and Aggregates
+**Learning:** Using `__date` on a DateTimeField causes the database to cast the timestamp to a date, which bypasses indexes and leads to full table scans. Furthermore, executing multiple `.count()` queries sequentially creates significant network overhead.
+**Action:** Replace `__date` lookups with `__gte` and `__lt` range queries (e.g., `timestamp__gte=start, timestamp__lt=end`) to ensure database indexes are utilized. Combine multiple counts on the same model into a single query using `.aggregate(Count('id'), Count('id', filter=Q(...)))`.
